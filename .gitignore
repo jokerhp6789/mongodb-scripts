@@ -52,3 +52,5 @@ lerna-debug.log*
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+# Local query cache (commission scripts)
+**/data/.cache/
