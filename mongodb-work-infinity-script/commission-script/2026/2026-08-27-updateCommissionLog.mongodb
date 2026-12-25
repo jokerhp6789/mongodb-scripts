@@ -20,7 +20,7 @@ const COMMISSION_MONTH_FORMAT = "YYYY-MM";
 const MONTH_TO_GET_COMMISSION_ASSIGNMENT = "2026-10";
 const MONTH_TO_ADD_COMMISSION_LOG = "2026-10";
 const MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH =
-    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-08/Missing Commisison Store Checktimes - 2026_08.json";
+    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-10/Missing Commisison Store Checktimes - 2026_10_2026-12-25_13-29-51.json";
 
 // Unable-to-determine check-times are matched to the nearest branch (by the
 // location of timeLine[0]) within this distance. Matches are written to a
@@ -28,13 +28,14 @@ const MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH =
 const MAX_BRANCH_DISTANCE_KM = 5;
 const MISSING_COMMISSION_STORE_OUTPUT_DIR = `/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/${MONTH_TO_ADD_COMMISSION_LOG}`;
 
-const isDryRun = true;
 const UPDATE_MODE = {
     REPLACE_ALL: "REPLACE_ALL",
     ADD_NEW: "ADD_NEW",
     UPDATE_MISSING: "UPDATE_MISSING",
 };
-const updateMode = UPDATE_MODE.REPLACE_ALL;
+const isDryRun = true;
+const updateMode = UPDATE_MODE.UPDATE_MISSING;
+const USE_CACHE = true;
 
 // ---------------------------------------------------------------------------
 // Disk cache for read queries.
@@ -46,7 +47,6 @@ const updateMode = UPDATE_MODE.REPLACE_ALL;
 //                             (null = never expire)
 // Collections this script writes to (commission_log_daily) are NOT cached.
 // ---------------------------------------------------------------------------
-const USE_CACHE = true;
 const REFRESH_CACHE = false;
 const CACHE_MAX_AGE_HOURS = null;
 const CACHE_DIR =

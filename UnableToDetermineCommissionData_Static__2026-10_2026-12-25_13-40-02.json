@@ -1,0 +1,34 @@
+[
+  {
+    "employeeId": "LT00458",
+    "isPc": false,
+    "numberOfChecktimes": 9,
+    "checktimeIds": [
+      "6add56f113681bfd2d04f1dd",
+      "6ad961db13681bfd2dbc06e5",
+      "6acc36e2e4de771e83f20314",
+      "6ac98e87e4de771e83c25251",
+      "6ac84268e4de771e83a847cd",
+      "6ac6eb7be4de771e838e19df",
+      "6ac59c34e4de771e83745560",
+      "6ac44e07e4de771e83580e1f",
+      "6ac2f71ee4de771e8339f3e2"
+    ]
+  },
+  {
+    "employeeId": "LT00510",
+    "isPc": false,
+    "numberOfChecktimes": 1,
+    "checktimeIds": [
+      "6ac99a92e4de771e83c3bafc"
+    ]
+  },
+  {
+    "employeeId": "LT00887",
+    "isPc": false,
+    "numberOfChecktimes": 1,
+    "checktimeIds": [
+      "6ad609d813681bfd2d7e9ee5"
+    ]
+  }
+]

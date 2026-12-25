@@ -17,7 +17,7 @@ const toObjectId = (id) => new ObjectId(String(id));
 const isDryRun = true;
 
 const MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH =
-    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-10/Missing Commisison Store Checktimes - 2026_10_2026-12-25_12-43-00.json";
+    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-10/Missing Commisison Store Checktimes - 2026_10_2026-12-25_13-29-51.json";
 
 const updateCommissionStoreForChecktime = async () => {
     const counter = {
