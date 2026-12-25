@@ -1,0 +1,224 @@
+[
+  {
+    "employeeId": "LT00210",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT00266",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT00311",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-25",
+    "checktimeId": "6add56f113681bfd2d04f1dd",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-22",
+    "checktimeId": "6ad961db13681bfd2dbc06e5",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-12",
+    "checktimeId": "6acc36e2e4de771e83f20314",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-10",
+    "checktimeId": "6ac98e87e4de771e83c25251",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-09",
+    "checktimeId": "6ac84268e4de771e83a847cd",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-08",
+    "checktimeId": "6ac6eb7be4de771e838e19df",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-07",
+    "checktimeId": "6ac59c34e4de771e83745560",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-06",
+    "checktimeId": "6ac44e07e4de771e83580e1f",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00458",
+    "date": "2026-10-05",
+    "checktimeId": "6ac2f71ee4de771e8339f3e2",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00460",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT00510",
+    "date": "2026-10-10",
+    "checktimeId": "6ac99a92e4de771e83c3bafc",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT00557",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT00804",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT00816",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT00887",
+    "date": "2026-10-19",
+    "checktimeId": "6ad609d813681bfd2d7e9ee5",
+    "messages": "Multiple workplaces for check-time Event Request !"
+  },
+  {
+    "employeeId": "LT01852",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT02547",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT02931",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03117",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03230",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03385",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03602",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03693",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03698",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03710",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03712",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03745",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03777",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03783",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03792",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03799",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03836",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03900",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03933",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT03973",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04011",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04086",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04095",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04101",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04108",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04119",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04120",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04154",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04162",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "LT04166",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "OH00139",
+    "messages": "No $checktimeData !"
+  },
+  {
+    "employeeId": "OH00180",
+    "messages": "No $checktimeData !"
+  }
+]

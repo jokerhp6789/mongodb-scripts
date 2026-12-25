@@ -3,12 +3,56 @@
 // Make sure you are connected to enable completions and to be able to run a playground.
 // Use Ctrl+Space inside a snippet or a string literal to trigger completions.
 const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
 const moment = require("moment");
 const lodash = require("lodash");
-const mongoose = require("mongoose");
 
 // Select the database to use.
 use("work_infinity_x_dev");
+
+// Build ObjectIds / EJSON with the Playground's own BSON library (bson 7.x in
+// MongoDB for VS Code 1.18.5+). mongoose ships bson 6.x, and values built with it
+// are rejected: "BSONVersionError: Unsupported BSON version".
+const toObjectId = (id) => new ObjectId(String(id));
+
+const COMMISSION_MONTH_FORMAT = "YYYY-MM";
+const MONTH_TO_GET_COMMISSION_ASSIGNMENT = "2026-10";
+const MONTH_TO_ADD_COMMISSION_LOG = "2026-10";
+const MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH =
+    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-08/Missing Commisison Store Checktimes - 2026_08.json";
+
+// Unable-to-determine check-times are matched to the nearest branch (by the
+// location of timeLine[0]) within this distance. Matches are written to a
+// "Missing Commisison Store Checktimes" file in this folder.
+const MAX_BRANCH_DISTANCE_KM = 5;
+const MISSING_COMMISSION_STORE_OUTPUT_DIR = `/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/${MONTH_TO_ADD_COMMISSION_LOG}`;
+
+const isDryRun = true;
+const UPDATE_MODE = {
+    REPLACE_ALL: "REPLACE_ALL",
+    ADD_NEW: "ADD_NEW",
+    UPDATE_MISSING: "UPDATE_MISSING",
+};
+const updateMode = UPDATE_MODE.REPLACE_ALL;
+
+// ---------------------------------------------------------------------------
+// Disk cache for read queries.
+// Each query result is saved to CACHE_DIR, keyed by collection + operation +
+// query params. Re-running with the same params reads from disk instead of DB.
+// - USE_CACHE = false      -> always query DB, cache not touched
+// - REFRESH_CACHE = true   -> query DB and overwrite cached results
+// - CACHE_MAX_AGE_HOURS    -> cached results older than this are re-queried
+//                             (null = never expire)
+// Collections this script writes to (commission_log_daily) are NOT cached.
+// ---------------------------------------------------------------------------
+const USE_CACHE = true;
+const REFRESH_CACHE = false;
+const CACHE_MAX_AGE_HOURS = null;
+const CACHE_DIR =
+    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/.cache";
+
+const PC_STAFF_TYPE_IDS = ["5d1314a5333439166700a079"];
 
 const CommissionAssignmentStatus = {
     ENABLE: "ENABLE",
@@ -28,12 +72,6 @@ const CommissionLogDailyType = {
 const CommissionJobRoleType = {
     MANAGER: "MANAGER",
     EMPLOYEE: "EMPLOYEE",
-};
-
-const UPDATE_MODE = {
-    REPLACE_ALL: "REPLACE_ALL",
-    ADD_NEW: "ADD_NEW",
-    UPDATE_MISSING: "UPDATE_MISSING",
 };
 
 function convertYearMonthToDate(yearMonth) {
@@ -59,14 +97,6 @@ function getStoreHoursWork(startTime, endTime) {
     return hoursWork > 0 ? hoursWork : 0;
 }
 
-const COMMISSION_MONTH_FORMAT = "YYYY-MM";
-const MONTH_TO_GET_COMMISSION_ASSIGNMENT = "2026-08";
-const MONTH_TO_ADD_COMMISSION_LOG = "2026-08";
-const MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH =
-    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-08/Missing Commisison Store Checktimes - 2026_08.json";
-
-const updateMode = UPDATE_MODE.REPLACE_ALL;
-
 // The drop() command destroys all data from a collection.
 // Make sure you run it against the correct database and collection.
 
@@ -78,6 +108,232 @@ const branchReplacement = {
     "68dc9fb99825a93ad661c828": "5d91b958333439165b0000e7",
 };
 
+// EJSON keeps ObjectId / Date types when writing to and reading from disk.
+const CacheEJSON = EJSON; // Playground global (same bson version as the driver)
+const cacheStats = { hits: 0, misses: 0 };
+
+function getCacheFilePath(collectionName, operation, params) {
+    const serializedParams = CacheEJSON.stringify(params, { relaxed: false });
+    const hash = crypto
+        .createHash("md5")
+        .update(`${collectionName}:${operation}:${serializedParams}`)
+        .digest("hex");
+    // Separate folder per database so dev and prod results never mix.
+    return path.join(
+        CACHE_DIR,
+        db.getName(),
+        collectionName,
+        `${operation}_${hash}.json`
+    );
+}
+
+function isCacheFileFresh(cacheFilePath) {
+    if (!CACHE_MAX_AGE_HOURS) {
+        return true;
+    }
+    const ageHours =
+        (Date.now() - fs.statSync(cacheFilePath).mtimeMs) / (60 * 60 * 1000);
+    return ageHours < CACHE_MAX_AGE_HOURS;
+}
+
+async function withCache(collectionName, operation, params, queryFn) {
+    if (!USE_CACHE) {
+        return queryFn();
+    }
+    const cacheFilePath = getCacheFilePath(collectionName, operation, params);
+    if (
+        !REFRESH_CACHE &&
+        fs.existsSync(cacheFilePath) &&
+        isCacheFileFresh(cacheFilePath)
+    ) {
+        cacheStats.hits++;
+        // relaxed: true -> numbers come back as plain JS numbers (same as a
+        // live DB query). relaxed: false would wrap them as Double/Int32
+        // objects, which breaks numeric checks like Number.isFinite.
+        // ObjectId and Date keep their types either way.
+        return CacheEJSON.parse(fs.readFileSync(cacheFilePath, "utf8"), {
+            relaxed: true,
+        });
+    }
+    cacheStats.misses++;
+    const result = await queryFn();
+    fs.mkdirSync(path.dirname(cacheFilePath), { recursive: true });
+    fs.writeFileSync(
+        cacheFilePath,
+        CacheEJSON.stringify(result ?? null, { relaxed: false })
+    );
+    return result;
+}
+
+const cachedFind = (collectionName, filter) =>
+    withCache(collectionName, "find", filter, () =>
+        db.getCollection(collectionName).find(filter).toArray()
+    );
+
+const cachedFindOne = (collectionName, filter) =>
+    withCache(collectionName, "findOne", filter, () =>
+        db.getCollection(collectionName).findOne(filter)
+    );
+
+// In-memory cache first, then disk cache, then DB.
+async function getUserByEmployeeId(employeeId) {
+    if (!(employeeId in userCache)) {
+        userCache[employeeId] = await cachedFindOne("users", { employeeId });
+    }
+    return userCache[employeeId];
+}
+
+// staffType may be an ObjectId, a string, or an array of either.
+function isPcUser(user) {
+    const staffType = user?.roleLevel?.staffType;
+    if (!staffType) {
+        return false;
+    }
+    const staffTypeIds = (Array.isArray(staffType) ? staffType : [staffType])
+        .filter(Boolean)
+        .map(String);
+    return staffTypeIds.some((id) => PC_STAFF_TYPE_IDS.includes(id));
+}
+
+// ---------------------------------------------------------------------------
+// Nearest-branch matching for unable-to-determine check-times
+// ---------------------------------------------------------------------------
+const EARTH_RADIUS_KM = 6371;
+
+function toCoordinate(value) {
+    const num = typeof value === "string" ? parseFloat(value) : value;
+    return Number.isFinite(num) ? num : null;
+}
+
+function hasValidLocation(latitude, longitude) {
+    return (
+        latitude !== null &&
+        longitude !== null &&
+        !(latitude === 0 && longitude === 0)
+    );
+}
+
+// Haversine distance between two lat/lng points, in km.
+function getDistanceKm(lat1, lng1, lat2, lng2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a));
+}
+
+// Loads every branch into branchCache (via the disk cache), then returns the
+// ones that have a location and at least one commission store code.
+let candidateBranches = null;
+async function getCandidateBranches() {
+    if (!candidateBranches) {
+        const allBranches = await cachedFind("branches", {});
+        for (const branch of allBranches) {
+            branchCache[String(branch._id)] = branch;
+        }
+        candidateBranches = Object.values(branchCache).filter(
+            (branch) =>
+                branch &&
+                branch.deleted !== true &&
+                branch.commissionStoreCodes?.length &&
+                hasValidLocation(
+                    toCoordinate(branch.locationLatitude),
+                    toCoordinate(branch.locationLongitude)
+                )
+        );
+    }
+    return candidateBranches;
+}
+
+async function findNearestBranch(latitude, longitude) {
+    const lat = toCoordinate(latitude);
+    const lng = toCoordinate(longitude);
+    if (!hasValidLocation(lat, lng)) {
+        return null;
+    }
+    let nearest = null;
+    for (const branch of await getCandidateBranches()) {
+        const distanceKm = getDistanceKm(
+            lat,
+            lng,
+            toCoordinate(branch.locationLatitude),
+            toCoordinate(branch.locationLongitude)
+        );
+        if (
+            distanceKm <= MAX_BRANCH_DISTANCE_KM &&
+            (!nearest || distanceKm < nearest.distanceKm)
+        ) {
+            nearest = { branch, distanceKm };
+        }
+    }
+    return nearest;
+}
+
+const commissionStoreCache = {};
+async function getCommissionStoreNavCode(code) {
+    if (!(code in commissionStoreCache)) {
+        commissionStoreCache[code] = await cachedFindOne("commission_store", {
+            code,
+        });
+    }
+    return commissionStoreCache[code]?.navCode ?? "";
+}
+
+// Splits unable-to-determine items into:
+// - missingCommissionStoreChecktimes: check-times matched to a nearby branch
+// - remainingUnableData: everything that still could not be matched
+async function matchUnableChecktimesToNearestBranch(unableData, checktimeById) {
+    const missingCommissionStoreChecktimes = [];
+    const matchedChecktimeIds = new Set();
+
+    for (const item of unableData) {
+        if (!item.checktimeId) {
+            continue;
+        }
+        const checktimeIdStr = String(item.checktimeId);
+        if (matchedChecktimeIds.has(checktimeIdStr)) {
+            continue;
+        }
+        const checktime =
+            checktimeById[checktimeIdStr] ??
+            (await cachedFindOne("check_time", {
+                _id: toObjectId(checktimeIdStr),
+            }));
+        const firstTimeLine = checktime?.timeLine?.[0];
+        const nearest = await findNearestBranch(
+            firstTimeLine?.latitude,
+            firstTimeLine?.longitude
+        );
+        if (!nearest) {
+            continue;
+        }
+
+        const commissionStoreCode = nearest.branch.commissionStoreCodes[0];
+        matchedChecktimeIds.add(checktimeIdStr);
+        missingCommissionStoreChecktimes.push({
+            employeeId: item.employeeId,
+            date: item.date,
+            checktimeId: checktimeIdStr,
+            messages: item.messages,
+            branchId: String(nearest.branch._id),
+            // Key spelling matches existing Missing files and the scripts that read them.
+            commssionStoreCode: commissionStoreCode,
+            navCode: await getCommissionStoreNavCode(commissionStoreCode),
+            branchName: nearest.branch.name,
+            distanceKm: Number(nearest.distanceKm.toFixed(3)),
+        });
+    }
+
+    const remainingUnableData = unableData.filter(
+        (item) =>
+            !item.checktimeId ||
+            !matchedChecktimeIds.has(String(item.checktimeId))
+    );
+    return { missingCommissionStoreChecktimes, remainingUnableData };
+}
+
 const updateCommissionLog = async () => {
     let updateCounter = 0;
     let commissionAssignmentCounter = 0;
@@ -85,7 +341,7 @@ const updateCommissionLog = async () => {
     let employeeCounter = 0;
 
     try {
-        if (updateMode === UPDATE_MODE.REPLACE_ALL) {
+        if (updateMode === UPDATE_MODE.REPLACE_ALL && !isDryRun) {
             await db.commission_log_daily.deleteMany({
                 month: MONTH_TO_ADD_COMMISSION_LOG,
             });
@@ -138,34 +394,29 @@ const updateCommissionLog = async () => {
                 employeeIds
             );
 
-            commissionAssignList = await db.commission_assignment
-                .find({
-                    month: MONTH_TO_GET_COMMISSION_ASSIGNMENT,
-                    status: CommissionAssignmentStatus.ENABLE,
-                    jobRoleType: CommissionJobRoleType.EMPLOYEE,
-                    employeeId: { $in: employeeIds },
-                })
-                .toArray();
+            commissionAssignList = await cachedFind("commission_assignment", {
+                month: MONTH_TO_GET_COMMISSION_ASSIGNMENT,
+                status: CommissionAssignmentStatus.ENABLE,
+                jobRoleType: CommissionJobRoleType.EMPLOYEE,
+                employeeId: { $in: employeeIds },
+            });
         } else {
             commissionAssignList = ninEmployeeIds?.length
-                ? await db.commission_assignment
-                      .find({
-                          month: MONTH_TO_GET_COMMISSION_ASSIGNMENT,
-                          status: CommissionAssignmentStatus.ENABLE,
-                          jobRoleType: CommissionJobRoleType.EMPLOYEE,
-                          empObjId: { $nin: ninEmployeeIds },
-                      })
-                      .toArray()
-                : await db.commission_assignment
-                      .find({
-                          month: MONTH_TO_GET_COMMISSION_ASSIGNMENT,
-                          status: CommissionAssignmentStatus.ENABLE,
-                          jobRoleType: CommissionJobRoleType.EMPLOYEE,
-                      })
-                      .toArray();
+                ? await cachedFind("commission_assignment", {
+                      month: MONTH_TO_GET_COMMISSION_ASSIGNMENT,
+                      status: CommissionAssignmentStatus.ENABLE,
+                      jobRoleType: CommissionJobRoleType.EMPLOYEE,
+                      empObjId: { $nin: ninEmployeeIds },
+                  })
+                : await cachedFind("commission_assignment", {
+                      month: MONTH_TO_GET_COMMISSION_ASSIGNMENT,
+                      status: CommissionAssignmentStatus.ENABLE,
+                      jobRoleType: CommissionJobRoleType.EMPLOYEE,
+                  });
         }
 
         const UnableToDetermineCommissionData = [];
+        const checktimeById = {};
 
         if (commissionAssignList?.length) {
             const commissionAssignGroups = lodash.groupBy(
@@ -192,19 +443,18 @@ const updateCommissionLog = async () => {
                     commissionAssignmentCounter
                 );
 
-                const checktimeData = await db.check_time
-                    .find({
-                        createdBy: new mongoose.Types.ObjectId(empObjId),
-                        "status.status": { $in: ["APPROVED", "PENDING"] },
-                        created: {
-                            $gte: startTime,
-                            $lte: endTime,
-                        },
-                    })
-                    .toArray();
+                const checktimeData = await cachedFind("check_time", {
+                    createdBy: toObjectId(empObjId),
+                    "status.status": { $in: ["APPROVED", "PENDING"] },
+                    created: {
+                        $gte: startTime,
+                        $lte: endTime,
+                    },
+                });
                 if (checktimeData?.length) {
                     for (const checktime of checktimeData) {
                         checktimeDataCounter++;
+                        checktimeById[String(checktime._id)] = checktime;
                         const {
                             timeLine,
                             date,
@@ -226,13 +476,9 @@ const updateCommissionLog = async () => {
                             branchId = timeLine?.[0]?.branchId;
                         } else {
                             if (empCommissionAssignments?.length === 1) {
-                                let user = userCache[employeeId];
-                                if (!user) {
-                                    user = await db.users.findOne({
-                                        employeeId,
-                                    });
-                                    userCache[employeeId] = user;
-                                }
+                                const user = await getUserByEmployeeId(
+                                    employeeId
+                                );
                                 if (user?.roleLevel?.workPlace?.length === 1) {
                                     branchId = user?.roleLevel?.workPlace[0];
                                 } else {
@@ -248,13 +494,9 @@ const updateCommissionLog = async () => {
                                     }
                                 }
                             } else {
-                                let user = userCache[employeeId];
-                                if (!user) {
-                                    user = await db.users.findOne({
-                                        employeeId,
-                                    });
-                                    userCache[employeeId] = user;
-                                }
+                                const user = await getUserByEmployeeId(
+                                    employeeId
+                                );
                                 if (user?.roleLevel?.workPlace?.length === 1) {
                                     branchId = user?.roleLevel?.workPlace[0];
                                 } else {
@@ -275,8 +517,8 @@ const updateCommissionLog = async () => {
                         if (branchId && !hasCommissionStoreCodes) {
                             branch = branchCache[branchId];
                             if (!branch) {
-                                branch = await db.branches.findOne({
-                                    _id: new mongoose.Types.ObjectId(branchId),
+                                branch = await cachedFindOne("branches", {
+                                    _id: toObjectId(branchId),
                                 });
                                 branchCache[branchId] = branch;
                             }
@@ -288,11 +530,14 @@ const updateCommissionLog = async () => {
                                     branchId = branchReplacement[branchId];
                                     branch = branchCache[branchId];
                                     if (!branch) {
-                                        branch = await db.branches.findOne({
-                                            _id: new mongoose.Types.ObjectId(
-                                                branchId
-                                            ),
-                                        });
+                                        branch = await cachedFindOne(
+                                            "branches",
+                                            {
+                                                _id: toObjectId(
+                                                    branchId
+                                                ),
+                                            }
+                                        );
                                         branchCache[branchId] = branch;
                                     }
                                     commissionStoreCodes =
@@ -327,7 +572,7 @@ const updateCommissionLog = async () => {
                                 const commissionLogInput = {
                                     status: CommissionLogDailyStatus.ENABLE,
                                     type: CommissionLogDailyType.AUTO,
-                                    empObjId: new mongoose.Types.ObjectId(
+                                    empObjId: toObjectId(
                                         empObjId
                                     ),
                                     employeeId,
@@ -336,7 +581,7 @@ const updateCommissionLog = async () => {
                                     date,
                                     timestamp: parseFloat(timestamp),
                                     checktimeData: {
-                                        id: new mongoose.Types.ObjectId(
+                                        id: toObjectId(
                                             checktimeId
                                         ),
                                         status: status?.status,
@@ -354,23 +599,27 @@ const updateCommissionLog = async () => {
                                     "🚀 >>>>>> updateCommissionLog >>>>>> commissionLogInput:",
                                     commissionLogInput
                                 );
-                                await db.commission_log_daily.findOneAndUpdate(
-                                    {
-                                        empObjId: new mongoose.Types.ObjectId(
-                                            empObjId
-                                        ),
-                                        date,
-                                        commissionStore: storeCode,
-                                    },
-                                    {
-                                        $set: {
-                                            ...commissionLogInput,
+                                if (!isDryRun) {
+                                    await db.commission_log_daily.findOneAndUpdate(
+                                        {
+                                            empObjId:
+                                                toObjectId(
+                                                    empObjId
+                                                ),
+                                            date,
+                                            commissionStore: storeCode,
                                         },
-                                    },
-                                    {
-                                        upsert: true,
-                                    }
-                                );
+                                        {
+                                            $set: {
+                                                ...commissionLogInput,
+                                            },
+                                        },
+                                        {
+                                            upsert: true,
+                                        }
+                                    );
+                                }
+
                                 updateCounter++;
                                 console.log(
                                     "🚀 >>>>>> updateCommissionLog >>>>>> updateCounter:",
@@ -412,37 +661,66 @@ const updateCommissionLog = async () => {
             }
         }
 
-        if (UnableToDetermineCommissionData?.length) {
+        const fileTimeSuffix = moment().format("YYYY-MM-DD_HH-mm-ss");
+
+        const { missingCommissionStoreChecktimes, remainingUnableData } =
+            await matchUnableChecktimesToNearestBranch(
+                UnableToDetermineCommissionData,
+                checktimeById
+            );
+
+        if (missingCommissionStoreChecktimes.length) {
+            const missingFilePath = path.join(
+                MISSING_COMMISSION_STORE_OUTPUT_DIR,
+                `Missing Commisison Store Checktimes - ${MONTH_TO_ADD_COMMISSION_LOG.replace(
+                    "-",
+                    "_"
+                )}_${fileTimeSuffix}.json`
+            );
+            fs.mkdirSync(MISSING_COMMISSION_STORE_OUTPUT_DIR, {
+                recursive: true,
+            });
+            fs.writeFileSync(
+                missingFilePath,
+                JSON.stringify(missingCommissionStoreChecktimes, null, 2)
+            );
+            console.log(
+                `🚀 >>>>>> updateCommissionLog >>>>>> matched ${missingCommissionStoreChecktimes.length} check-times to a branch within ${MAX_BRANCH_DISTANCE_KM}km, saved to:`,
+                missingFilePath
+            );
+        }
+
+        if (remainingUnableData.length) {
             console.log(
                 "🚀 >>>>>> updateCommissionLog >>>>>> UnableToDetermineCommissionData:",
-                UnableToDetermineCommissionData
+                remainingUnableData
             );
 
-            const groupedData = lodash.groupBy(
-                UnableToDetermineCommissionData,
-                (doc) => {
-                    return doc.employeeId;
-                }
-            );
+            const groupedData = lodash.groupBy(remainingUnableData, (doc) => {
+                return doc.employeeId;
+            });
 
-            const staticData = Object.keys(groupedData).map((employeeId) => {
+            const staticData = [];
+            for (const employeeId of Object.keys(groupedData)) {
                 const employeeData = groupedData[employeeId];
                 const checktimeIds = lodash.unionBy(
                     employeeData.map((data) => data.checktimeId),
                     (item) => item
                 );
-                return {
+                const user = await getUserByEmployeeId(employeeId);
+                staticData.push({
                     employeeId,
+                    isPc: isPcUser(user),
                     numberOfChecktimes: checktimeIds.length,
                     checktimeIds,
-                };
-            });
+                });
+            }
             fs.writeFileSync(
-                `./UnableToDetermineCommissionData_${MONTH_TO_ADD_COMMISSION_LOG}_${new Date().getTime()}.json`,
-                JSON.stringify(UnableToDetermineCommissionData, null, 2)
+                `./UnableToDetermineCommissionData__${MONTH_TO_ADD_COMMISSION_LOG}_${fileTimeSuffix}.json`,
+                JSON.stringify(remainingUnableData, null, 2)
             );
             fs.writeFileSync(
-                `./UnableToDetermineCommissionData_Static__${MONTH_TO_ADD_COMMISSION_LOG}_${new Date().getTime()}.json`,
+                `./UnableToDetermineCommissionData_Static__${MONTH_TO_ADD_COMMISSION_LOG}_${fileTimeSuffix}.json`,
                 JSON.stringify(staticData, null, 2)
             );
         }
@@ -461,6 +739,10 @@ const updateCommissionLog = async () => {
         console.log(
             "🚀 >>>>>> updateCommissionLog >>>>>> total updates:",
             updateCounter
+        );
+        console.log(
+            "🚀 >>>>>> updateCommissionLog >>>>>> cache:",
+            USE_CACHE ? cacheStats : "disabled"
         );
         return false;
     } catch (error) {

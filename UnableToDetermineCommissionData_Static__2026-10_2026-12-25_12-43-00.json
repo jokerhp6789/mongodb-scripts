@@ -1,0 +1,264 @@
+[
+    {
+        "employeeId": "LT00210",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT00266",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT00311",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT00458",
+        "isPc": false,
+        "numberOfChecktimes": 9,
+        "checktimeIds": [
+            "6add56f113681bfd2d04f1dd",
+            "6ad961db13681bfd2dbc06e5",
+            "6acc36e2e4de771e83f20314",
+            "6ac98e87e4de771e83c25251",
+            "6ac84268e4de771e83a847cd",
+            "6ac6eb7be4de771e838e19df",
+            "6ac59c34e4de771e83745560",
+            "6ac44e07e4de771e83580e1f",
+            "6ac2f71ee4de771e8339f3e2"
+        ]
+    },
+    {
+        "employeeId": "LT00460",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT00510",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": ["6ac99a92e4de771e83c3bafc"]
+    },
+    {
+        "employeeId": "LT00557",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT00804",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT00816",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT00887",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": ["6ad609d813681bfd2d7e9ee5"]
+    },
+    {
+        "employeeId": "LT01852",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT02547",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT02931",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03117",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03230",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03385",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03602",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03693",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03698",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03710",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03712",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03745",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03777",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03783",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03792",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03799",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03836",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03900",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03933",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT03973",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04011",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04086",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04095",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04101",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04108",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04119",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04120",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04154",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04162",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "LT04166",
+        "isPc": true,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "OH00139",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    },
+    {
+        "employeeId": "OH00180",
+        "isPc": false,
+        "numberOfChecktimes": 1,
+        "checktimeIds": [null]
+    }
+]

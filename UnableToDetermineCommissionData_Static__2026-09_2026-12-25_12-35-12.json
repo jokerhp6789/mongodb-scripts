@@ -1,0 +1,18 @@
+[
+  {
+    "employeeId": "LT02614",
+    "isPc": true,
+    "numberOfChecktimes": 1,
+    "checktimeIds": [
+      "6abc5ee3e4de771e83ae0ad4"
+    ]
+  },
+  {
+    "employeeId": "LT03434",
+    "isPc": true,
+    "numberOfChecktimes": 1,
+    "checktimeIds": [
+      "6a9dff80e4de771e83416466"
+    ]
+  }
+]

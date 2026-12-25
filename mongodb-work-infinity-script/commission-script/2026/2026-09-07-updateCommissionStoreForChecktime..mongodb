@@ -3,41 +3,100 @@
 // Make sure you are connected to enable completions and to be able to run a playground.
 // Use Ctrl+Space inside a snippet or a string literal to trigger completions.
 const fs = require("fs");
-const moment = require("moment");
-const lodash = require("lodash");
-const mongoose = require("mongoose");
 
 // Select the database to use.
 use("work_infinity_x_dev");
 
+// Build ObjectIds / EJSON with the Playground's own BSON library (bson 7.x in
+// MongoDB for VS Code 1.18.5+). mongoose ships bson 6.x, and values built with it
+// are rejected: "BSONVersionError: Unsupported BSON version".
+const toObjectId = (id) => new ObjectId(String(id));
+
+// true  -> only read & log what would change, nothing is written to the DB
+// false -> update check_time.timeLine[].commissionStores
+const isDryRun = true;
+
+const MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH =
+    "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-10/Missing Commisison Store Checktimes - 2026_10_2026-12-25_12-43-00.json";
+
 const updateCommissionStoreForChecktime = async () => {
+    const counter = {
+        total: 0,
+        updated: 0,
+        skippedNoCommissionStoreCode: 0,
+        checktimeNotFound: 0,
+    };
+
     try {
+        console.log(
+            `🚀 >>>>>> updateCommissionStoreForChecktime >>>>>> ${
+                isDryRun ? "DRY RUN (no DB writes)" : "LIVE RUN"
+            } on ${db.getName()} using file:`,
+            MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH
+        );
+
         const data = fs.readFileSync(
-            "/Users/trungdx/Code/mongodb-scripts/mongodb-work-infinity-script/commission-script/2026/data/2026-08/Missing Commisison Store Checktimes - 2026_08.json",
-            () => {}
+            MISSING_COMMISSION_STORE_CHECKTIME_FILE_PATH,
+            "utf8"
         );
         const rawData = JSON.parse(data);
 
         if (rawData?.length) {
             for (const item of rawData) {
+                counter.total++;
                 const { checktimeId, commssionStoreCode } = item || {};
                 console.log(
                     "🚀 >>>>>> updateCommissionStoreForChecktime >>>>>> item:",
                     item
                 );
 
-                if (commssionStoreCode) {
-                    await db.check_time.findOneAndUpdate(
+                if (!commssionStoreCode) {
+                    counter.skippedNoCommissionStoreCode++;
+                    continue;
+                }
+
+                const filter = {
+                    _id: toObjectId(checktimeId),
+                };
+
+                if (isDryRun) {
+                    const checktime = await db.check_time.findOne(filter, {
+                        projection: { "timeLine.commissionStores": 1 },
+                    });
+                    if (!checktime) {
+                        counter.checktimeNotFound++;
+                        console.log(
+                            "🚀 >>>>>> updateCommissionStoreForChecktime >>>>>> [DRY RUN] check-time not found:",
+                            checktimeId
+                        );
+                        continue;
+                    }
+                    counter.updated++;
+                    console.log(
+                        "🚀 >>>>>> updateCommissionStoreForChecktime >>>>>> [DRY RUN] would update:",
                         {
-                            _id: new mongoose.Types.ObjectId(checktimeId),
-                        },
-                        {
-                            $set: {
-                                "timeLine.$[].commissionStores": [
-                                    commssionStoreCode,
-                                ],
-                            },
+                            checktimeId,
+                            currentCommissionStores: (
+                                checktime.timeLine || []
+                            ).map((t) => t?.commissionStores ?? null),
+                            newCommissionStores: [commssionStoreCode],
                         }
+                    );
+                    continue;
+                }
+
+                const result = await db.check_time.findOneAndUpdate(filter, {
+                    $set: {
+                        "timeLine.$[].commissionStores": [commssionStoreCode],
+                    },
+                });
+                if (result) {
+                    counter.updated++;
+                } else {
+                    counter.checktimeNotFound++;
+                    console.log(
+                        "🚀 >>>>>> updateCommissionStoreForChecktime >>>>>> check-time not found:",
+                        checktimeId
                     );
                 }
             }
@@ -48,6 +107,13 @@ const updateCommissionStoreForChecktime = async () => {
             error
         );
     }
+
+    console.log(
+        `🚀 >>>>>> updateCommissionStoreForChecktime >>>>>> summary${
+            isDryRun ? " (DRY RUN, 'updated' = would update)" : ""
+        }:`,
+        counter
+    );
 };
 
 updateCommissionStoreForChecktime();
